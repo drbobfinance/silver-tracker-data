@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-14T11:00:00Z",
+ "updated": "2026-12-14T13:18:36Z",
  "prices": {
-  "asof": "2026-12-13",
-  "spot_usd": 43.85,
-  "comex_usd": null,
-  "shfe_cny_kg": 10567,
-  "shfe_asof": "2026-12-11",
-  "usdcny": 6.68,
-  "shanghai_usd": 49.2,
-  "shanghai_usd_exvat": 43.54
+  "asof": "2026-12-14",
+  "spot_usd": 43.03,
+  "comex_usd": 43.16,
+  "shfe_cny_kg": 10290.0,
+  "shfe_asof": "2026-12-14",
+  "usdcny": 6.6806,
+  "shanghai_usd": 47.91,
+  "shanghai_usd_exvat": 42.4
  },
  "comex": {
   "asof": "2026-12-11",
@@ -33,12 +33,13 @@
   "note": "Shanghai Gold Exchange vault figures are not published in a regular public feed. This is the last widely reported figure."
  },
  "status": {
-  "comex": "seed",
-  "spot": "seed",
-  "shfe_price": "seed",
-  "shfe_stock": "seed",
+  "comex": "stale since 2026-12-14",
+  "spot": "ok 2026-12-14",
+  "shfe_price": "ok 2026-12-14",
+  "shfe_stock": "stale since 2026-12-14",
   "lbma": "seed",
-  "fx": "seed"
+  "fx": "ok 2026-12-14",
+  "comex_price": "ok 2026-12-14"
  },
  "history": {
   "comex": [
@@ -363,6 +364,10 @@
    [
     "2026-12-13",
     43.85
+   ],
+   [
+    "2026-12-14",
+    43.03
    ]
   ]
  },
@@ -390,6 +395,18 @@
    "spot": null,
    "shanghai_usd": 49.2,
    "shfe_t": 1263.3
+  },
+  {
+   "date": "2026-12-14",
+   "comex_reg": 74.7,
+   "comex_elig": 226.5,
+   "spot": 43.03,
+   "shanghai_usd": 47.91,
+   "shfe_t": 1263.3
   }
+ ],
+ "log": [
+  "comex failed: 403 Client Error: Forbidden for url: https://www.cmegroup.com/delivery_reports/Silver_stocks.xls",
+  "shfe_stock failed: no SHFE file found"
  ]
 }
