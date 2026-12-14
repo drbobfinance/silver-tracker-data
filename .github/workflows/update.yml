@@ -1,12 +1,18 @@
 name: Update silver data
 
 on:
+  push:
+    paths: ["inbox/**", "Silver_stocks.xls"]   # also run straight away when a new COMEX file is uploaded
   schedule:
     - cron: "17 * * * *"   # every hour, at 17 minutes past
   workflow_dispatch:         # lets you press "Run workflow" by hand
 
 permissions:
   contents: write
+
+concurrency:
+  group: silver-update      # never run two at once
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -24,4 +30,5 @@ jobs:
           git config user.email "silver-bot@users.noreply.github.com"
           git add data/silver.json
           git diff --cached --quiet || git commit -m "Silver data update"
+          git pull --rebase -X theirs || true
           git push
