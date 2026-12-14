@@ -44,11 +44,28 @@ def get(url, **kw):
 
 
 # ---------------------------------------------------------------- COMEX vaults
+REPO = DATA.parent.parent
+INBOX_FILES = [REPO / "inbox" / "Silver_stocks.xls", REPO / "Silver_stocks.xls"]
+
+
 def fetch_comex():
-    import pandas as pd
     r = get("https://www.cmegroup.com/delivery_reports/Silver_stocks.xls")
     r.raise_for_status()
-    raw = r.content
+    return parse_comex(r.content)
+
+
+def fetch_comex_inbox():
+    """A copy of CME's file uploaded into the repository's inbox folder
+    (by hand, or automatically by the desktop widget)."""
+    found = [f for f in INBOX_FILES if f.exists()]
+    if not found:
+        raise ValueError("no uploaded file")
+    results = [parse_comex(f.read_bytes()) for f in found]
+    return max(results, key=lambda r: r["asof"])
+
+
+def parse_comex(raw):
+    import pandas as pd
     engine = "xlrd" if raw[:4] == b"\xd0\xcf\x11\xe0" else "openpyxl"
     df = pd.read_excel(io.BytesIO(raw), header=None, engine=engine)
     totals, dates = {}, {}
@@ -103,7 +120,7 @@ def fetch_usdcny():
         return float(j["rates"]["CNY"])
 
 
-def shfe_json(paths, back=10):
+def shfe_json(paths, back=10, label="SHFE"):
     """Try SHFE data files for each of the last few days; return (date, json)."""
     for i in range(back):
         d = TODAY - dt.timedelta(days=i)
@@ -113,6 +130,7 @@ def shfe_json(paths, back=10):
             try:
                 r = get(url)
                 if r.status_code == 200 and r.text.strip().startswith("{"):
+                    note(f"{label} file used: {url}")
                     return d, r.json()
             except Exception:
                 pass
@@ -120,7 +138,7 @@ def shfe_json(paths, back=10):
 
 
 def fetch_shfe_price():
-    d, j = shfe_json(["/data/tradedata/future/dailydata/kx{d}.dat", "/data/dailydata/kx/kx{d}.dat"])
+    d, j = shfe_json(["/data/tradedata/future/dailydata/kx{d}.dat", "/data/dailydata/kx/kx{d}.dat"], label="SHFE price")
     best = None
     for row in j.get("o_curinstrument", []):
         pid = str(row.get("PRODUCTID", "")).strip().lower()
@@ -139,9 +157,14 @@ def fetch_shfe_price():
 
 
 def fetch_shfe_stock():
-    d, j = shfe_json(["/data/tradedata/future/weeklydata/{d}weeklystock.dat",
-                      "/data/dailydata/{d}weeklystock.dat"])
-    rows = [r for r in j.get("o_cursor", []) if "白银" in str(r.get("VARNAME", ""))]
+    d, j = shfe_json(["/data/tradedata/future/dailydata/{d}dailystock.dat",
+                      "/data/tradedata/future/weeklydata/{d}weeklystock.dat",
+                      "/data/tradedata/future/weeklydata/weeklystock_{d}.dat",
+                      "/data/tradedata/future/dailydata/dailystock_{d}.dat",
+                      "/data/dailydata/{d}dailystock.dat",
+                      "/data/dailydata/{d}weeklystock.dat"], back=8, label="SHFE stock")
+    rows = [r for r in j.get("o_cursor", []) if "白银" in str(r.get("VARNAME", ""))
+            or str(r.get("VARNAME", "")).strip().lower().startswith("silver")]
     if not rows:
         raise ValueError("no silver rows")
     total_rows = [r for r in rows if "总计" in str(r.get("WHABBRNAME", "")) + str(r.get("REGNAME", ""))]
@@ -213,6 +236,13 @@ def main():
             return None
 
     c = attempt("comex", fetch_comex)
+    try:
+        ib = fetch_comex_inbox()
+        if ib["asof"] >= data["comex"]["asof"] and (not c or ib["asof"] > c["asof"]):
+            c = ib
+            st["comex"] = "ok (uploaded file) " + TODAY.isoformat()
+    except Exception as e:
+        note(f"comex inbox: {e}")
     if c:
         data["comex"] = c
         upsert(hist["comex"], c["asof"], [c["asof"], c["registered"], c["eligible"], c["total"]])
